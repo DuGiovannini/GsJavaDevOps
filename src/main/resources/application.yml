@@ -1,0 +1,122 @@
+spring:
+  application:
+    name: portal-admin
+
+  datasource:
+    # H2 Database (em memória - para desenvolvimento/demo)
+    url: jdbc:h2:mem:skillsync;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: 
+    driver-class-name: org.h2.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  # Console H2 (acessível em http://localhost:8080/h2-console)
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop  # Cria e remove tabelas ao iniciar/finalizar (H2 em memória)
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+        show_sql: false
+        use_sql_comments: false
+    open-in-view: false
+
+  # Configuração Oracle (comentado - descomente se precisar usar Oracle)
+  # datasource:
+  #   url: jdbc:oracle:thin:@${DB_HOST:localhost}:${DB_PORT:1521}/${DB_SID:XE}
+  #   username: ${DB_USERNAME:system}
+  #   password: ${DB_PASSWORD:password}
+  #   driver-class-name: oracle.jdbc.OracleDriver
+  # jpa:
+  #   hibernate:
+  #     ddl-auto: none
+  #   properties:
+  #     hibernate:
+  #       dialect: org.hibernate.dialect.OracleDialect
+
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+    encoding: UTF-8
+
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=100,expireAfterWrite=10m
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:guest}
+    password: ${RABBIT_PASSWORD:guest}
+    virtual-host: ${RABBIT_VHOST:/}
+    connection-timeout: 5000  # Timeout menor para falhar rápido se não disponível
+    listener:
+      simple:
+        acknowledge-mode: auto
+        concurrency: 1
+        max-concurrency: 5
+        prefetch: 1
+        auto-startup: false  # Não inicia automaticamente - permite app rodar sem RabbitMQ
+
+  ai:
+    openai:
+      api-key: ${SPRING_AI_API_KEY:your-api-key-here}
+      model: ${SPRING_AI_MODEL:gpt-4o-mini}
+      chat:
+        options:
+          temperature: 0.7
+          max-tokens: 2000
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    root: INFO
+    com.skillsync.portaladmin: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.amqp: INFO
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+skillsync:
+  queue:
+    dicas: dicas.geracao.queue
+  exchange:
+    dicas: dicas.geracao.exchange
+  routing-key:
+    dicas: dicas.geracao
+

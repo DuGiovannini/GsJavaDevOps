@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="pt-BR">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="#{titulo.login}">Login - Portal Admin</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-box">
+            <h1 th:text="#{titulo.portal}">Portal Admin - SkillSync</h1>
+            
+            <div th:if="${error}" class="alert alert-error">
+                <p th:text="#{login.erro}">Email ou senha inválidos.</p>
+            </div>
+            
+            <div th:if="${logout}" class="alert alert-success">
+                <p th:text="#{login.logout.sucesso}">Você foi desconectado com sucesso.</p>
+            </div>
+
+            <form th:action="@{/login}" method="post" class="login-form">
+                <div class="form-group">
+                    <label for="username" th:text="#{label.email}">Email</label>
+                    <input type="email" 
+                           id="username" 
+                           name="username" 
+                           required 
+                           autofocus 
+                           placeholder="admin@skillsync.com"/>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" th:text="#{label.senha}">Senha</label>
+                    <input type="password" 
+                           id="password" 
+                           name="password" 
+                           required 
+                           placeholder="••••••••"/>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" th:text="#{label.entrar}">Entrar</button>
+                </div>
+            </form>
+
+            <div class="language-selector">
+                <a th:href="@{/admin?lang=pt-BR}">PT</a> | 
+                <a th:href="@{/admin?lang=en-US}">EN</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

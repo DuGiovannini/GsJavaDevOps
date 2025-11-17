@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="pt-BR">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="#{titulo.portal}">Portal Admin - SkillSync</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 th:text="#{titulo.portal}">Portal Admin - SkillSync</h1>
+            <div class="header-actions">
+                <span sec:authentication="name" class="user-info"></span>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" class="btn btn-secondary" th:text="#{label.logout}">Sair</button>
+                </form>
+                <div class="language-selector">
+                    <a th:href="@{/admin?lang=pt-BR}">PT</a> | 
+                    <a th:href="@{/admin?lang=en-US}">EN</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Success Message -->
+            <div th:if="${param.success}" class="alert alert-success">
+                <p th:text="#{mensagem.sucesso}">Dica enviada para geração com sucesso!</p>
+            </div>
+
+            <!-- Error Message -->
+            <div th:if="${error}" class="alert alert-error">
+                <p th:text="${error}">Erro ao processar solicitação.</p>
+            </div>
+
+            <!-- Form Section -->
+            <section class="form-section">
+                <h2 th:text="#{label.gerar}">Gerar Nova Dica</h2>
+                <form th:action="@{/admin/dicas}" 
+                      th:object="${dicaForm}" 
+                      method="post" 
+                      class="dica-form">
+                    
+                    <div class="form-group">
+                        <label for="tema" th:text="#{label.tema}">Tema da Dica</label>
+                        <input type="text" 
+                               id="tema" 
+                               th:field="*{tema}" 
+                               class="form-control"
+                               placeholder="Ex: Tendências em UX para 2025"/>
+                        <div class="error-message" 
+                             th:if="${#fields.hasErrors('tema')}"
+                             th:errors="*{tema}">Campo obrigatório</div>
+                    </div>
+
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary" th:text="#{label.gerar}">Gerar</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- List Section -->
+            <section class="list-section">
+                <h2>Dicas Geradas</h2>
+                
+                <div th:if="${dicas.content.isEmpty()}" class="empty-state">
+                    <p th:text="#{mensagem.lista.vazia}">Nenhuma dica gerada ainda.</p>
+                </div>
+
+                <div th:if="${!dicas.content.isEmpty()}" class="dicas-grid">
+                    <article th:each="dica : ${dicas.content}" class="dica-card">
+                        <h3 th:text="${dica.titulo}">Título</h3>
+                        <div class="dica-meta">
+                            <span class="meta-item">
+                                <strong th:text="#{label.data}">Data:</strong>
+                                <span th:text="${#temporals.format(dica.dataGeracao, 'dd/MM/yyyy HH:mm')}">10/11/2025 14:30</span>
+                            </span>
+                            <span class="meta-item" th:if="${dica.usuario != null}">
+                                <strong th:text="#{label.autor}">Autor:</strong>
+                                <span th:text="${dica.usuario.nome}">Admin</span>
+                            </span>
+                        </div>
+                        <div class="dica-conteudo" th:utext="${dica.conteudo}">
+                            Conteúdo da dica aqui...
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${dicas.totalPages > 1}" class="pagination">
+                    <div class="pagination-info">
+                        <span th:text="#{paginacao.pagina(${dicas.number + 1}, ${dicas.totalPages})}">
+                            Página 1 de 1
+                        </span>
+                        <span th:text="#{paginacao.total(${dicas.totalElements})}">
+                            Total de 0 dicas
+                        </span>
+                    </div>
+                    
+                    <div class="pagination-controls">
+                        <a th:if="${dicas.hasPrevious()}"
+                           th:href="@{/admin(page=${dicas.number - 1})}"
+                           class="btn btn-pagination"
+                           th:text="#{label.anterior}">Anterior</a>
+                        
+                        <span class="page-numbers">
+                            <a th:each="pageNum : ${#numbers.sequence(0, dicas.totalPages - 1)}"
+                               th:href="@{/admin(page=${pageNum})}"
+                               th:text="${pageNum + 1}"
+                               th:classappend="${pageNum == dicas.number} ? 'active' : ''"
+                               class="page-number">1</a>
+                        </span>
+                        
+                        <a th:if="${dicas.hasNext()}"
+                           th:href="@{/admin(page=${dicas.number + 1})}"
+                           class="btn btn-pagination"
+                           th:text="#{label.proxima}">Próxima</a>
+                    </div>
+                </nav>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 SkillSync - Portal Admin</p>
+        </div>
+    </footer>
+</body>
+</html>
+

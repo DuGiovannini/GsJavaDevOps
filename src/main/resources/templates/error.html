@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Erro - Portal Admin</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}"/>
+</head>
+<body>
+    <div class="error-container">
+        <div class="error-box">
+            <h1>Erro</h1>
+            <h2 th:text="${errorMessage} ?: 'Ocorreu um erro'">Ocorreu um erro</h2>
+            
+            <div th:if="${errors != null and !errors.isEmpty()}" class="error-list">
+                <ul>
+                    <li th:each="error : ${errors}" th:text="${error}">Erro detalhado</li>
+                </ul>
+            </div>
+
+            <div class="error-actions">
+                <a th:href="@{/admin}" class="btn btn-primary">Voltar ao Painel</a>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" class="btn btn-secondary">Sair</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+
