@@ -1,0 +1,174 @@
+# =============================================================================
+# Azure DevOps Pipeline - CI/CD para Java Spring Boot
+# =============================================================================
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    exclude:
+      - README.md
+      - '*.md'
+
+# Variáveis globais
+variables:
+  # Nome do Web App (ajuste conforme o nome criado no script-infra.sh)
+  azureWebAppName: 'portal-admin-prod-1763776547'
+  
+  # Nome do Resource Group (ajuste conforme o script-infra.sh)
+  azureResourceGroup: 'rg-portal-admin-prod'
+  
+  # Versão do Java
+  javaVersion: '17'
+  
+  # Versão do Maven
+  mavenVersion: '3.9.5'
+  
+  # Nome do artefato
+  artifactName: 'portal-admin'
+
+# Pool de agentes
+pool:
+  vmImage: 'ubuntu-latest'
+
+# =============================================================================
+# STAGE 1: BUILD
+# =============================================================================
+stages:
+- stage: Build
+  displayName: 'Build e Testes'
+  jobs:
+  - job: BuildJob
+    displayName: 'Compilar e Testar'
+    steps:
+    
+    # Configurar Java
+    - task: JavaToolInstaller@0
+      displayName: 'Configurar Java $(javaVersion)'
+      inputs:
+        versionSpec: '$(javaVersion)'
+        jdkArchitectureOption: 'x64'
+        jdkSourceOption: 'PreInstalled'
+    
+    # Configurar Maven
+    - task: Maven@4
+      displayName: 'Configurar Maven'
+      inputs:
+        mavenVersionOption: 'Default'
+        mavenVersion: '$(mavenVersion)'
+        mavenOptions: '-Xmx3072m'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '1.$(javaVersion)'
+        jdkArchitectureOption: 'x64'
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+        goals: 'none'
+    
+    # Limpar e compilar o projeto
+    - task: Maven@4
+      displayName: 'Maven Clean e Compile'
+      inputs:
+        mavenPomFile: 'pom.xml'
+        mavenOptions: '-Xmx3072m'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '1.$(javaVersion)'
+        jdkArchitectureOption: 'x64'
+        goals: 'clean compile'
+    
+    # Executar testes unitários
+    - task: Maven@4
+      displayName: 'Executar Testes Unitários'
+      inputs:
+        mavenPomFile: 'pom.xml'
+        mavenOptions: '-Xmx3072m'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '1.$(javaVersion)'
+        jdkArchitectureOption: 'x64'
+        goals: 'test'
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+        testRunTitle: 'Testes Unitários - Portal Admin'
+      continueOnError: false
+    
+    # Publicar resultados dos testes (JUnit)
+    - task: PublishTestResults@2
+      displayName: 'Publicar Resultados dos Testes'
+      condition: always()
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+        testRunTitle: 'Resultados dos Testes - Portal Admin'
+        mergeTestResults: true
+        failTaskOnFailedTests: false
+    
+    # Empacotar aplicação (criar JAR)
+    - task: Maven@4
+      displayName: 'Maven Package (Criar JAR)'
+      inputs:
+        mavenPomFile: 'pom.xml'
+        mavenOptions: '-Xmx3072m'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '1.$(javaVersion)'
+        jdkArchitectureOption: 'x64'
+        goals: 'package'
+        options: '-DskipTests'
+      continueOnError: false
+    
+    # Publicar artefato JAR
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publicar Artefato JAR'
+      inputs:
+        pathToPublish: '$(System.DefaultWorkingDirectory)/target/*.jar'
+        artifactName: '$(artifactName)'
+        publishLocation: 'Container'
+      condition: succeeded()
+
+# =============================================================================
+# STAGE 2: DEPLOY
+# =============================================================================
+- stage: Deploy
+  displayName: 'Deploy para Azure Web App'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - deployment: DeployJob
+    displayName: 'Deploy para Azure'
+    environment: 'production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          
+          # Download do artefato
+          - task: DownloadBuildArtifacts@0
+            displayName: 'Download Artefato'
+            inputs:
+              buildType: 'current'
+              downloadType: 'specific'
+              itemPattern: '**/*.jar'
+              downloadPath: '$(System.ArtifactsDirectory)'
+          
+          # Deploy para Azure Web App
+          - task: AzureWebApp@1
+            displayName: 'Deploy para Azure Web App'
+            inputs:
+              azureSubscription: 'Azure-Service-Connection'  # AJUSTE: Nome da sua Service Connection no Azure DevOps
+              appName: '$(azureWebAppName)'
+              package: '$(System.ArtifactsDirectory)/**/*.jar'
+              deploymentMethod: 'auto'
+              runtimeStack: 'JAVA|17-java17'
+              startUpCommand: 'java -jar portal-admin-1.0.0.jar'
+          
+          # Verificar health do Web App
+          - task: AzureCLI@2
+            displayName: 'Verificar Status do Web App'
+            inputs:
+              azureSubscription: 'Azure-Service-Connection'  # AJUSTE: Nome da sua Service Connection no Azure DevOps
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                echo "Verificando status do Web App..."
+                az webapp show --name $(azureWebAppName) --resource-group $(azureResourceGroup) --query "state" -o tsv
+                echo "Web App URL: https://$(azureWebAppName).azurewebsites.net"
+
